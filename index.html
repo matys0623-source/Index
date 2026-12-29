@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BudżetFlow — Twój Miesięczny Budżet</title>
+
+  <!-- Konfiguracja PWA (bez duplikatów) -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BudżetFlow">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]):not([data-theme="ocean"]):not([data-theme="royal"]) {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-2: #334155;
+        --text: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #334155;
+        --accent: #34d399;
+        --accent-soft: rgba(52, 211, 153, 0.16);
+        --shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Motywy PRO */
+    :root[data-theme="ocean"] {
+      --bg: #061826;
+      --surface: #0c273d;
+      --surface-2: #143957;
+      --text: #e0f2fe;
+      --text-muted: #7dd3fc;
+      --border: #1e496d;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    :root[data-theme="royal"] {
+      --bg: #170d26;
+      --surface: #25153d;
+      --surface-2: #372059;
+      --text: #f5f3ff;
+      --text-muted: #c4b5fd;
+      --border: #4c2d7a;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+      line-height: 1.45;
+    }
+
+    .app { max-width: 480px; margin: 0 auto; padding: 16px; }
+
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 16px; gap: 8px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em;
+    }
+    .brand-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .pill-btn {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .pro-pill {
+      background: linear-gradient(135deg, #f59e0b, #ef4444);
+      color: #fff; border: none;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .hero-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc; border: none;
+    }
+    .hero-label { font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+    .hero-value { font-size: 2.3rem; font-weight: 800; margin: 4px 0; letter-spacing: -0.03em; }
+    .hero-sub { font-size: 0.9rem; color: #34d399; font-weight: 600; }
+    .progress-wrap { height: 10px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin: 14px 0 8px; }
+    .progress-bar { height: 100%; background: #34d399; border-radius: 999px; transition: width 0.35s ease, background 0.35s ease; }
+    .hero-stats { display: flex; justify-content: space-between; font-size: 0.82rem; color: #cbd5e1; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.78rem; color: var(--text-muted); font-weight: 600; margin-bottom: 5px; }
+    input, select {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .btn {
+      width: 100%; padding: 12px 16px; border: none; border-radius: 12px;
+      background: var(--accent); color: #06281c; font-weight: 800; font-size: 0.95rem;
+      cursor: pointer; margin-top: 10px;
+    }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-pro { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14); color: var(--danger);
+      padding: 6px 10px; border-radius: 8px; border: none; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; padding: 8px 12px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+
+    .section-title { font-size: 0.95rem; font-weight: 800; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .expense-item:last-child { border-bottom: none; }
+    .expense-name { font-weight: 700; font-size: 0.93rem; }
+    .expense-cat { font-size: 0.76rem; color: var(--text-muted); }
+    .expense-right { display: flex; align-items: center; gap: 10px; }
+    .expense-amt { font-weight: 800; font-size: 0.95rem; color: var(--danger); }
+
+    .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .theme-card {
+      padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 0.84rem;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .theme-card.active { border-color: var(--accent); outline: 2px solid var(--accent-soft); }
+    .lock-tag { font-size: 0.72rem; background: rgba(245,158,11,0.2); color: #f59e0b; padding: 2px 6px; border-radius: 999px; }
+
+    .pro-list { list-style: none; margin: 10px 0 12px; font-size: 0.88rem; }
+    .pro-list li { padding: 5px 0; border-bottom: 1px dashed var(--border); }
+    .pro-list li:last-child { border-bottom: none; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+      padding: 10px 8px 14px; z-index: 50;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--text-muted); font-size: 0.78rem;
+      font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; padding: 4px 12px; border-radius: 10px;
+    }
+    .nav-btn.active { color: var(--accent); background: var(--accent-soft); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .badge {
+      display: inline-block; background: var(--accent-soft); color: var(--accent);
+      font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    }
+    .badge.pro { background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; }
+
+    /* Modal PRO */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { width: 100%; max-width: 420px; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-dot"></span>
+        BudżetFlow
+        <span class="badge" id="headerPlanBadge">FREE</span>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn" id="themeBtn" onclick="cycleTheme()">Auto</button>
+        <button class="pill-btn pro-pill" id="headerProBtn" onclick="openProModal()">PRO</button>
+      </div>
+    </header>
+
+    <!-- PULPIT -->
+    <div id="view-dashboard" class="view active">
+      <div class="card hero-card">
+        <div class="hero-label">Realnie zostało</div>
+        <div class="hero-value" id="remainingValue">0,00 zł</div>
+        <div class="hero-sub" id="dailyLimit">Możesz dziś wydać: 0,00 zł</div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progressBar" style="width: 100%"></div>
+        </div>
+        <div class="hero-stats">
+          <span id="percentLeft">100% budżetu</span>
+          <span id="spentSummary">Wydano: 0,00 zł</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label for="salaryInput">Wypłata (zł)</label>
+            <input type="number" id="salaryInput" inputmode="decimal" placeholder="np. 6000" />
+          </div>
+          <div>
+            <label for="daysInput">Dni do wypłaty</label>
+            <input type="number" id="daysInput" inputmode="numeric" min="1" placeholder="np. 30" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Szybkie dodanie wydatku</div>
+        <div class="chips" id="quickChips"></div>
+
+        <label for="categorySelect">Wybierz z listy</label>
+        <select id="categorySelect"></select>
+
+        <div class="grid-2" style="margin-top: 10px;">
+          <div>
+            <label for="amountInput">Kwota (zł)</label>
+            <input type="number" id="amountInput" inputmode="decimal" placeholder="np. 45.50" />
+          </div>
+          <div>
+            <label for="noteInput">Notatka (opcjonalnie)</label>
+            <input type="text" id="noteInput" placeholder="np. Biedronka" />
+          </div>
+        </div>
+        <button class="btn" onclick="addExpense()">+ Dodaj wydatek</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">
+          <span>Historia wydatków</span>
+          <button class="btn-danger" onclick="clearExpenses()">Wyczyść</button>
+        </div>
+        <div id="expenseList"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN & PRO -->
+    <div id="view-admin" class="view">
+      <div class="card">
+        <div class="section-title">
+          <span>Subskrypcja BudżetFlow PRO</span>
+          <span class="badge pro" id="adminPlanBadge">9,99 zł / mies.</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted);" id="proStatusDesc">
+          Wersja darmowa. Odblokuj dodatkowe motywy kolorystyczne, eksport CSV oraz podgląd podsumowania kategorii.
+        </p>
+        <ul class="pro-list">
+          <li>✓ Motywy: <b>Ocean</b> oraz <b>Royal Gold</b></li>
+          <li>✓ Eksport wydatków do <b>CSV</b> (Excel / Arkusze)</li>
+          <li>✓ Podsumowanie wydatków wg sekcji</li>
+        </ul>
+        <button class="btn btn-pro" id="proActionBtn" onclick="openProModal()">Aktywuj PRO (9,99 zł/mies.)</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Motywy interfejsu</div>
+        <div class="theme-grid">
+          <button class="theme-card" data-theme-choice="auto" onclick="setTheme('auto')">Auto</button>
+          <button class="theme-card" data-theme-choice="light" onclick="setTheme('light')">Jasny</button>
+          <button class="theme-card" data-theme-choice="dark" onclick="setTheme('dark')">Ciemny</button>
+          <button class="theme-card" data-theme-choice="ocean" onclick="setTheme('ocean')">
+            <span>Ocean</span><span class="lock-tag" id="lock-ocean">PRO</span>
+          </button>
+          <button class="theme-card" data-theme-choice="royal" onclick="setTheme('royal')">
+            <span>Royal Gold</span><span class="lock-tag" id="lock-royal">PRO</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Panel Administratora <span class="badge">LOCAL</span></div>
+        <div class="grid-2">
+          <div>
+            <label for="newGroupInput">Sekcja</label>
+            <select id="newGroupInput">
+              <option value="Opłaty stałe">Opłaty stałe</option>
+              <option value="Jedzenie">Jedzenie</option>
+              <option value="Auto / Transport">Auto / Transport</option>
+              <option value="Przyjemności">Przyjemności</option>
+              <option value="Oszczędności">Oszczędności</option>
+            </select>
+          </div>
+          <div>
+            <label for="newItemInput">Nowa pozycja</label>
+            <input type="text" id="newItemInput" placeholder="np. Siłownia" />
+          </div>
+        </div>
+        <button class="btn" onclick="addCategoryItem()">+ Dodaj do listy rozwijanej</button>
+        <div id="adminCatList" style="margin-top: 10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Kopia zapasowa i eksport</div>
+        <div class="grid-2">
+          <button class="btn btn-secondary" onclick="exportData()">Eksport JSON</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
+        </div>
+        <button class="btn btn-secondary" onclick="exportCsvPro()">Eksport CSV (PRO)</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PRO -->
+  <div class="modal-backdrop" id="proModal" onclick="if(event.target===this) closeProModal()">
+    <div class="card modal-card">
+      <div class="section-title">
+        <span>BudżetFlow PRO</span>
+        <button class="btn-danger" onclick="closeProModal()">✕</button>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 10px;">
+        Plan subskrypcyjny: <b>9,99 zł / mies.</b> (w wersji webowej poniżej możesz przetestować odblokowanie kodem lokalnym — docelowo w Google Play podepniesz Google Play Billing).
+      </p>
+      <label for="promoCodeInput">Kod testowy / aktywacyjny (np. FLOW999)</label>
+      <input type="text" id="promoCodeInput" placeholder="Wpisz FLOW999" />
+      <button class="btn btn-pro" onclick="activateProWithCode()">Odblokuj PRO (tryb testowy)</button>
+      <button class="btn btn-secondary" id="revokeProBtn" style="display:none" onclick="deactivatePro()">Wyłącz PRO (wróć do FREE)</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="nav-dashboard" onclick="switchView('dashboard')">
+      <span>📊</span><span>Pulpit</span>
+    </button>
+    <button class="nav-btn" id="nav-admin" onclick="switchView('admin')">
+      <span>⚙️</span><span>Admin & PRO</span>
+    </button>
+  </nav>
+
+  <script>
+    const DEFAULT_CATEGORIES = {
+      "Opłaty stałe": ["Czynsz / Kredyt", "Prąd / Gaz / Woda", "Internet i telefon", "Subskrypcje"],
+      "Jedzenie": ["Zakupy spożywcze", "Obiad na mieście", "Kawa / przekąska"],
+      "Auto / Transport": ["Paliwo", "Ubezpieczenie / Serwis", "Bilet / Uber"],
+      "Przyjemności": ["Wyjście / Kino", "Zakupy dla siebie", "Hobby"],
+      "Oszczędności": ["Poduszka finansowa", "Inwestycje", "Cel wakacyjny"]
+    };
+
+    const PRO_THEMES = ["ocean", "royal"];
+    const STORAGE_KEY = "budzetflow_state_v2";
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      salary: 6000,
+      days: 30,
+      theme: "auto",
+      isPro: false,
+      categories: DEFAULT_CATEGORIES,
+      expenses: []
+    };
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      return Number(n || 0).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " zł";
+    }
+
+    function openProModal() {
+      document.getElementById("revokeProBtn").style.display = state.isPro ? "block" : "none";
+      document.getElementById("proModal").classList.add("open");
+    }
+
+    function closeProModal() {
+      document.getElementById("proModal").classList.remove("open");
+    }
+
+    function activateProWithCode() {
+      const code = (document.getElementById("promoCodeInput").value || "").trim().toUpperCase();
+      if (code === "FLOW999" || code === "PRO") {
+        state.isPro = true;
+        save();
+        renderProUI();
+        closeProModal();
+        alert("PRO aktywowane w trybie testowym!");
+      } else {
+        alert("Nieprawidłowy kod testowy. Użyj: FLOW999");
+      }
+    }
+
+    function deactivatePro() {
+      state.isPro = false;
+      if (PRO_THEMES.includes(state.theme)) state.theme = "auto";
+      save();
+      applyTheme();
+      renderProUI();
+      closeProModal();
+    }
+
+    function renderProUI() {
+      const hBadge = document.getElementById("headerPlanBadge");
+      const hBtn = document.getElementById("headerProBtn");
+      const aBadge = document.getElementById("adminPlanBadge");
+      const desc = document.getElementById("proStatusDesc");
+      const actionBtn = document.getElementById("proActionBtn");
+
+      if (state.isPro) {
+        hBadge.textContent = "PRO";
+        hBadge.className = "badge pro";
+        hBtn.textContent = "PRO ✓";
+        aBadge.textContent = "AKTYWNE";
+        desc.textContent = "Masz aktywne funkcje PRO: dodatkowe motywy oraz eksport CSV.";
+        actionBtn.textContent = "Zarządzaj PRO";
+      } else {
+        hBadge.textContent = "FREE";
+        hBadge.className = "badge";
+        hBtn.textContent = "PRO";
+        aBadge.textContent = "9,99 zł / mies.";
+        desc.textContent = "Wersja darmowa. Odblokuj motywy Ocean i Royal Gold oraz eksport CSV.";
+        actionBtn.textContent = "Aktywuj PRO (9,99 zł/mies.)";
+      }
+
+      ["ocean", "royal"].forEach(t => {
+        const el = document.getElementById("lock-" + t);
+        if (el) el.textContent = state.isPro ? "OK" : "PRO";
+      });
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.theme === "auto") {
+        root.removeAttribute("data-theme");
+        document.getElementById("themeBtn").textContent = "Auto";
+      } else {
+        root.setAttribute("data-theme", state.theme);
+        const labels = { light: "Jasny", dark: "Ciemny", ocean: "Ocean", royal: "Royal" };
+        document.getElementById("themeBtn").textContent = labels[state.theme] || state.theme;
+      }
+
+      document.querySelectorAll(".theme-card").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.themeChoice === state.theme);
+      });
+    }
+
+    function setTheme(name) {
+      if (PRO_THEMES.includes(name) && !state.isPro) {
+        openProModal();
+        return;
+      }
+      state.theme = name;
+      save();
+      applyTheme();
+    }
+
+    function cycleTheme() {
+      const pool = state.isPro ? ["auto", "light", "dark", "ocean", "royal"] : ["auto", "light", "dark"];
+      const next = pool[(pool.indexOf(state.theme) + 1) % pool.length] || "auto";
+      setTheme(next);
+    }
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.getElementById("nav-" + name).classList.add("active");
+    }
+
+    function renderCategories() {
+      const select = document.getElementById("categorySelect");
+      const chips = document.getElementById("quickChips");
+      const adminList = document.getElementById("adminCatList");
+
+      select.innerHTML = "";
+      chips.innerHTML = "";
+      adminList.innerHTML = "";
+
+      Object.entries(state.categories).forEach(([group, items]) => {
+        const optgroup = document.createElement("optgroup");
+        optgroup.label = group;
+
+        items.forEach(item => {
+          const val = `${group}||${item}`;
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = item;
+          optgroup.appendChild(opt);
+
+          if (chips.children.length < 8) {
+            const chip = document.createElement("button");
+            chip.className = "chip";
+            chip.textContent = item;
+            chip.onclick = () => { select.value = val; document.getElementById("amountInput").focus(); };
+            chips.appendChild(chip);
+          }
+
+          const row = document.createElement("div");
+          row.className = "expense-item";
+          const left = document.createElement("div");
+          left.innerHTML = `<div class="expense-name"></div><div class="expense-cat"></div>`;
+          left.querySelector(".expense-name").textContent = item;
+          left.querySelector(".expense-cat").textContent = group;
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "btn-danger";
+          delBtn.textContent = "Usuń";
+          delBtn.onclick = () => removeCategoryItem(group, item);
+
+          row.append(left, delBtn);
+          adminList.appendChild(row);
+        });
+
+        select.appendChild(optgroup);
+      });
+    }
+
+    function renderDashboard() {
+      const salary = Number(state.salary) || 0;
+      const days = Math.max(1, Number(state.days) || 1);
+      const spent = state.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const remaining = salary - spent;
+      const pct = salary > 0 ? Math.max(0, Math.min(100, (remaining / salary) * 100)) : 0;
+      const daily = remaining / days;
+
+      document.getElementById("salaryInput").value = state.salary;
+      document.getElementById("daysInput").value = state.days;
+      document.getElementById("remainingValue").textContent = fmt(remaining);
+      document.getElementById("dailyLimit").textContent = `Możesz dziś wydać: ${fmt(Math.max(0, daily))}`;
+      document.getElementById("percentLeft").textContent = `${pct.toFixed(0)}% budżetu`;
+      document.getElementById("spentSummary").textContent = `Wydano: ${fmt(spent)}`;
+
+      const bar = document.getElementById("progressBar");
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct > 35 ? "#34d399" : (pct > 15 ? "#f59e0b" : "#ef4444");
+
+      const list = document.getElementById("expenseList");
+      if (state.expenses.length === 0) {
+        list.innerHTML = '<div style="color:var(--text-muted);font-size:0.88rem;padding:8px 0;">Brak zapisanych wydatków.</div>';
+        return;
+      }
+
+      list.innerHTML = state.expenses.map((e, i) => `
+        <div class="expense-item">
+          <div>
+            <div class="expense-name">${e.item}${e.note ? " — " + e.note : ""}</div>
+            <div class="expense-cat">${e.group} • ${e.date}</div>
+          </div>
+          <div class="expense-right">
+            <span class="expense-amt">-${fmt(e.amount)}</span>
+            <button class="btn-danger" onclick="deleteExpense(${i})">✕</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addExpense() {
+      const val = document.getElementById("categorySelect").value;
+      const amount = parseFloat(document.getElementById("amountInput").value);
+      const note = document.getElementById("noteInput").value.trim();
+      if (!val || isNaN(amount) || amount <= 0) return;
+
+      const [group, item] = val.split("||");
+      const date = new Date().toLocaleDateString("pl-PL");
+      state.expenses.unshift({ group, item, amount, note, date });
+      document.getElementById("amountInput").value = "";
+      document.getElementById("noteInput").value = "";
+      save();
+      renderDashboard();
+    }
+
+    function deleteExpense(idx) {
+      state.expenses.splice(idx, 1);
+      save();
+      renderDashboard();
+    }
+
+    function clearExpenses() {
+      if (confirm("Wyczyścić wszystkie wydatki?")) {
+        state.expenses = [];
+        save();
+        renderDashboard();
+      }
+    }
+
+    function addCategoryItem() {
+      const group = document.getElementById("newGroupInput").value;
+      const item = document.getElementById("newItemInput").value.trim();
+      if (!item) return;
+      if (!state.categories[group]) state.categories[group] = [];
+      if (!state.categories[group].includes(item)) state.categories[group].push(item);
+      document.getElementById("newItemInput").value = "";
+      save();
+      renderCategories();
+    }
+
+    function removeCategoryItem(group, item) {
+      if (!state.categories[group]) return;
+      state.categories[group] = state.categories[group].filter(i => i !== item);
+      save();
+      renderCategories();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "budzetflow-backup.json";
+      a.click();
+    }
+
+    function exportCsvPro() {
+      if (!state.isPro) {
+        openProModal();
+        return;
+      }
+      const rows = [["Data", "Sekcja", "Kategoria", "Notatka", "Kwota"]];
+      state.expenses.forEach(e => rows.push([e.date, e.group, e.item, e.note || "", e.amount]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "budzetflow-wydatki.csv";
+      a.click();
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          state = { ...state, ...data };
+          save();
+          applyTheme();
+          renderProUI();
+          renderCategories();
+          renderDashboard();
+          alert("Dane zaimportowane!");
+        } catch {
+          alert("Nieprawidłowy plik JSON.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.getElementById("salaryInput").addEventListener("input", (e) => {
+      state.salary = parseFloat(e.target.value) || 0;
+      save();
+      renderDashboard();
+    });
+
+    document.getElementById("daysInput").addEventListener("input", (e) => {
+      state.days = Math.max(1, parseInt(e.target.value) || 1);
+      save();
+      renderDashboard();
+    });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    renderProUI();
+    applyTheme();
+    renderCategories();
+    renderDashboard();
+  </script>
+</body>
+</html>
